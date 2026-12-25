@@ -316,6 +316,11 @@ const LOG = [], dbg = (...a) => { LOG.push((now() / 1000).toFixed(1) + ' ' + a.f
 let name = '', secret = (location.hash.match(/room=([a-z0-9]{12,})/) || [])[1], invited = !!secret;
 let key, topic, clients = [], seen = new Set(), peers = new Map(), lastAnswer = 0;
 
+/* Счётчик: только число, без имён, ссылок и комнат */
+const ticked = new Set();
+const tick = (path, title, again) => { if (!again && ticked.has(path)) return; ticked.add(path);
+  try { const g = window.goatcounter; if (g && g.count) g.count({ path, title, event: true }); else if (!again) setTimeout(() => tick(path, title, 1), 4000) } catch {} };
+
 /* ---------- языки ---------- */
 const L = {
 ru: {
@@ -628,7 +633,7 @@ async function receive(b) {
   if (m.k === 'bye') { hang(m.from); if (peers.delete(m.from)) sys(t('left', String(m.name).slice(0, 24))); return people() }
   const old = peers.get(m.from);
   peers.set(m.from, { name: String(m.name || t('guest')).slice(0, 24), at: now(), mic: !!m.mic });
-  if (!old) { sys(t('joined', label(m.from))); beat() }
+  if (!old) { sys(t('joined', label(m.from))); beat(); tick('together', 'Вместе в комнате') }
   if (m.mic && !(old && old.mic)) sys(t('micBy', label(m.from)));
   if (m.k === 'beat' && tl.rev && newer(tl, m) && now() - lastAnswer > 1000) { lastAnswer = now(); sendState() }
   if (m.k === 'state') takeState(m);
@@ -761,6 +766,7 @@ addEventListener('pointerdown', e => { if (!$('lang').contains(e.target)) langMe
 addEventListener('keydown', e => { if (e.key === 'Escape' && !$('langs').hidden) { langMenu(false); $('langBtn').focus() } });
 $('enter').onsubmit = async e => {
   e.preventDefault(); name = $('name').value.trim(); if (!name) return; store.set('seans-name', name);
+  if (!invited) tick('room', 'Создали комнату');
   if (!secret) { secret = rnd(20); history.replaceState(null, '', '#room=' + secret) }
   $('home').hidden = true; $('room').hidden = false; people();
   let old; try { old = JSON.parse(store.get('seans-' + secret)) } catch {}
@@ -774,6 +780,7 @@ $('enter').onsubmit = async e => {
 };
 $('pick').onsubmit = e => { e.preventDefault(); const v = parseVideo($('url').value);
   if (!v) return note(t('badLink'));
+  tick('video', 'Включили видео');
   $('url').value = ''; $('url').blur(); tl.video = v; openVideo(v); act({ video: v, playing: false, time: 0 }) };
 $('say').onsubmit = e => { e.preventDefault(); const s = $('text').value.trim(); if (!s) return; $('text').value = ''; const id = rnd(8), re = reply; setReply(null); say(name, s, true, id, re); send({ k: 'chat', text: s, id, re }) };
 $('replyX').onclick = () => setReply(null);
