@@ -230,6 +230,12 @@ html[lang=hy] #motto{font:500 min(4.5vw,20px)/1.4 NSA,Georgia,serif}
 #replyX{width:44px;padding:0;background:none;display:grid;place-items:center}
 @media(max-width:800px){#note{width:auto;padding:0 16px}}
 @media(orientation:landscape) and (max-height:500px){.has #note{display:none}}
+
+#tip{justify-self:center;display:inline-flex;align-items:center;gap:7px;min-height:44px;padding:0 16px;color:#d9c3aa;font-size:15px;text-decoration:none;border-radius:22px}
+#tip:hover{color:#ffe0b8}#tip:focus-visible{outline:2px solid var(--sun)}
+#enter{margin-top:max(102vw,calc(100dvh - 308px - 4dvh));padding-bottom:calc(12px + env(safe-area-inset-bottom))}
+#enter.inv{margin-top:max(98vw,calc(100dvh - 338px - 4dvh))}
+@media(min-width:801px),(orientation:landscape) and (max-height:500px){#enter,#enter.inv{margin:0 auto}}
 </style>
 </head>
 <body>
@@ -239,6 +245,7 @@ html[lang=hy] #motto{font:500 min(4.5vw,20px)/1.4 NSA,Georgia,serif}
 <form id="enter">
 <p id="motto" data-t="motto"></p><p id="sub" data-t="waiting" hidden></p>
 <label class="sr" for="name" data-t="name"></label><input id="name" maxlength="24" required autocomplete="nickname" data-ph="name"><button class="main" id="go"></button>
+<a id="tip" href="https://web.tribute.tg/d/Xqh" target="_blank" rel="noopener"><span data-t="tip"></span><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 20.5S3.5 15.6 3.5 9.3A4.7 4.7 0 0 1 12 6.6a4.7 4.7 0 0 1 8.500 2.7c0 6.300-8.500 11.200-8.500 11.200z"/></svg></a>
 </form></div>
 <div id="room" hidden>
 <header><b>NearYou</b><span id="who" role="status"></span><button id="invite" type="button" data-al="invite"><svg width="21" height="21" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="10" cy="8" r="4"/><path d="M3 20a7 7 0 0 1 14 0M19 8v6M16 11h6"/></svg><span data-t="invite"></span></button></header>
@@ -272,7 +279,8 @@ safe-buffer/index.js:
 <script>
 (() => {
 const $ = id => document.getElementById(id);
-const BROKERS = window.__BROKERS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+const BROKERS = window.__BROKERS || ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt',
+  /* порт 443 открыт почти в любой сети */ 'wss://public:public@public.cloud.shiftr.io', 'wss://mqtt.eclipseprojects.io/mqtt', 'wss://test.mosquitto.org:8081/mqtt'];
 const ICE = window.__ICE || [{ urls: ['stun:stun.l.google.com:19302', 'stun:stun.cloudflare.com:3478'] }];
 const now = () => performance.now();
 const rnd = n => [...crypto.getRandomValues(new Uint8Array(n))].map(b => 'abcdefghijkmnpqrstuvwxyz23456789'[b % 32]).join('');
@@ -285,6 +293,8 @@ let key, topic, clients = [], seen = new Set(), peers = new Map(), lastAnswer = 
 /* ---------- языки ---------- */
 const L = {
 ru: {
+  noNet: 'Нет связи с комнатой. Выключи VPN или попробуй другую сеть: Wi‑Fi вместо мобильного интернета или наоборот.',
+  tip: 'Поддержать проект',
   reply: 'Ответить', copyMsg: 'Копировать', cancel: 'Отменить', allPlay: 'Пуск для всех', allPause: 'Пауза для всех', back10: 'Назад на 10 секунд', fwd10: 'Вперёд на 10 секунд', logCopied: 'Журнал скопирован',
   title: 'NearYou: смотрим вместе', motto: 'Расстояние не имеет значения,\nесли можно разделить один момент',
   name: 'Твоё имя', create: 'Создать комнату', join: 'Войти в комнату', waiting: 'Тебя уже ждут, заходи',
@@ -306,6 +316,8 @@ ru: {
   tapHear: 'Коснись экрана, чтобы услышать голос.'
 },
 en: {
+  noNet: 'Can’t reach the room. Turn off your VPN or switch networks: Wi‑Fi instead of mobile data, or the other way round.',
+  tip: 'Support NearYou',
   reply: 'Reply', copyMsg: 'Copy', cancel: 'Cancel', allPlay: 'Play for everyone', allPause: 'Pause for everyone', back10: 'Back 10 seconds', fwd10: 'Forward 10 seconds', logCopied: 'Log copied',
   title: 'NearYou: watch together', motto: 'Distance means nothing\nwhen the moment is shared',
   name: 'Your name', create: 'Create a room', join: 'Join the room', waiting: 'They’re waiting for you. Come on in',
@@ -327,6 +339,8 @@ en: {
   tapHear: 'Tap the screen to hear the voice.'
 },
 hy: {
+  noNet: 'Սենյակի հետ կապ չկա։ Անջատիր VPN-ը կամ փոխիր ցանցը՝ Wi‑Fi բջջային ինտերնետի փոխարեն կամ հակառակը։',
+  tip: 'Աջակցել նախագծին',
   reply: 'Պատասխանել', copyMsg: 'Պատճենել', cancel: 'Չեղարկել', allPlay: 'Միացնել բոլորի մոտ', allPause: 'Կանգնեցնել բոլորի մոտ', back10: '10 վայրկյան հետ', fwd10: '10 վայրկյան առաջ', logCopied: 'Մատյանը պատճենվեց',
   title: 'NearYou. նայում ենք միասին', motto: 'Հեռավորությունը կապ չունի,\nերբ նույն պահն ենք կիսում',
   name: 'Քո անունը', create: 'Ստեղծել սենյակ', join: 'Մտնել սենյակ', waiting: 'Քեզ արդեն սպասում են, ներս արի',
@@ -562,7 +576,9 @@ async function setup() {
   key = await crypto.subtle.importKey('raw', await h('key:' + secret), 'AES-GCM', false, ['encrypt', 'decrypt']);
   topic = 'seans/' + [...(await h('topic:' + secret))].slice(0, 16).map(b => b.toString(16).padStart(2, '0')).join('');
   for (const url of BROKERS) {
-    const c = mqtt.connect(url, { clientId: 'seans_' + me + rnd(4), keepalive: 30, reconnectPeriod: 3000 });
+    const u = url.match(/^(wss?:\/\/)(\w+):(\w+)@(.+)$/), host = url.replace(/^.*@|^wss?:\/\//, '').split(/[:/]/)[0];
+    let c; try { c = mqtt.connect(u ? u[1] + u[4] : url, { clientId: 'seans_' + me + rnd(4), keepalive: 20, connectTimeout: 9000, reconnectPeriod: 4000, ...(u ? { username: u[2], password: u[3] } : {}) }) } catch { continue }
+    c.on('connect', () => dbg('net on', host)); c.on('close', () => dbg('net off', host));
     c.on('connect', () => c.subscribe(topic, () => { beat(); people() }));
     c.on('close', people); c.on('error', () => {});
     c.on('message', (_, b) => receive(b)); clients.push(c);
@@ -718,6 +734,7 @@ $('enter').onsubmit = async e => {
   setInterval(() => { reconcile(); $('room').classList.toggle('live', !!(P && P.playing));
     for (const [id, p] of peers) if (now() - p.at > 25000) { peers.delete(id); sys(t('lost', p.name)); people() }
     ensureVoice() }, 1000);
+  setTimeout(() => { if (!clients.some(c => c.connected)) sys(t('noNet')) }, 14000);
   setInterval(beat, 5000); setInterval(() => tl.video && save(), 10000);
 };
 $('pick').onsubmit = e => { e.preventDefault(); const v = parseVideo($('url').value);
@@ -736,6 +753,11 @@ let taps = 0, tapT; document.querySelector('header b').onclick = () => { clearTi
 $('invite').onclick = $('invite2').onclick = async e => { const btn = e.currentTarget, lab = btn.querySelector('span') || btn, was = lab.textContent, url = location.href;
   if (navigator.share && matchMedia('(pointer:coarse)').matches) { try { await navigator.share({ title: 'NearYou', text: t('share'), url }); return } catch (e) { if (e.name === 'AbortError') return } }
   try { await navigator.clipboard.writeText(url); if (lab.offsetParent) { lab.textContent = t('copied'); setTimeout(() => lab.textContent = was, 2000) } else sys(t('linkCopied')) } catch { prompt(t('copy'), url) } };
+/* вернулся из Telegram: телефон усыпил связь, поднимаем её сразу */
+let hidAt = 0;
+document.addEventListener('visibilitychange', () => { if (document.hidden) return hidAt = now();
+  if (!key || now() - hidAt < 4000) return; dbg('wake'); for (const c of clients) try { c.reconnect() } catch {} ; for (const p of peers.values()) p.at = now(); if (P) P.force = true; setTimeout(beat, 1500) });
+addEventListener('pageshow', e => { if (e.persisted && key) location.reload() });
 addEventListener('pagehide', () => { if (key) send({ k: 'bye' }) });
 addEventListener('hashchange', () => location.reload());
 })();
