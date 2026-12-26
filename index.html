@@ -516,6 +516,8 @@ if (!L[lang]) { const n = (navigator.language || 'en').toLowerCase(); lang = n.s
 const t = (k, ...a) => a.reduce((s, v, i) => s.replace('{' + i + '}', () => v), L[lang][k] ?? L.en[k] ?? k);
 function applyLang() {
   document.documentElement.lang = lang; document.title = t('title');
+  /* донат: рублёвый для русского и казахского, долларовый для остальных */
+  for (const el of document.querySelectorAll('#tip,.tipL')) el.href = 'https://web.tribute.tg/d/' + (lang === 'ru' || lang === 'kk' ? 'Xwn' : 'Xqh');
   for (const el of document.querySelectorAll('[data-t]')) el.textContent = t(el.dataset.t);
   for (const el of document.querySelectorAll('[data-ph]')) { el.placeholder = t(el.dataset.ph); el.setAttribute('aria-label', t(el.dataset.ph)) }
   for (const el of document.querySelectorAll('[data-al]')) el.setAttribute('aria-label', t(el.dataset.al));
