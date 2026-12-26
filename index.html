@@ -415,7 +415,7 @@ const me = rnd(8);
 const LOG = [], dbg = (...a) => { LOG.push((now() / 1000).toFixed(1) + ' ' + a.filter(x => x !== undefined && x !== '').map(x => typeof x === 'number' ? +x.toFixed(1) : x).join(' ')); if (LOG.length > 160) LOG.shift() };
 let name = '', secret = (location.hash.match(/room=([a-z0-9]{12,})/) || [])[1], invited = !!secret;
 let key, topic, clients = [], seen = new Set(), peers = new Map(), lastAnswer = 0;
-const HELP = '';   /* адрес бота поддержки; пока пусто, строки в меню нет */
+const HELP = 'https://t.me/NearYouHelpBot';   /* бот поддержки */
 const LAG = 4;
 /* назначенное время сеанса едет в ссылке: #room=…&at=секунды */
 let plan = (() => { const a = +((location.hash.match(/[&#]at=(\d{9,11})(?!\d)/) || [])[1] || 0); return a && a * 1000 > Date.now() - 108e5 ? { at: a, set: 0 } : null })();
