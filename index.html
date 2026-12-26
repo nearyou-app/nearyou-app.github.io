@@ -694,7 +694,7 @@ function reconcile() {
       p.cmd = now(); if (p.begun && off > 1.5) seek(expected());
       dbg('> play'); p.api.play(); if (++p.tries > 1 && p.ready) note(t('tap'));
     } else { if (p.ready) note('');
-      if (p.begun && !p.live && p.fresh === tl.rev && off > 2.5 && pos < expected() && p.aloneAt && now() - p.aloneAt > 10000) { dbg('rebase', off); return act({ time: pos }) }
+      if (p.begun && !p.live && p.fresh === tl.rev && off > 2.5 && pos < expected() && p.aloneAt && now() - p.aloneAt > 10000 && now() - p.seekAt > 8000) { dbg('rebase', off); return act({ time: pos }) }
       if (off > 2.5 && now() - p.seekAt > 8000 || off > 2.5 && p.fresh !== tl.rev) { p.fresh = tl.rev; seek(expected()) } if (force) p.api.play() }
   } else {
     if (p.begun && !p.live && p.dur > 60 && tl.time >= p.dur - 1 && tl.why !== 'ad') return finish(p);
@@ -928,7 +928,9 @@ $('out').onclick = async () => { if (leaving) return; leaving = true;
   await new Promise(r => setTimeout(r, 250)); history.replaceState(null, '', location.pathname); location.reload() };
 function playUi() { const b = $('pp'); b.classList.toggle('on', tl.playing); b.setAttribute('aria-label', t(tl.playing ? 'allPause' : 'allPlay')) }
 $('pp').onclick = () => { if (!P) return; P.cmd = -1e9; P.hold = 0; P.force = true; act({ playing: !tl.playing }) };
-const jump = d => () => { if (P) { P.force = true; act({ time: Math.max(0, expected() + d) }) } };
+const jump = d => () => { const p = P; if (!p) return; let to = Math.max(0, expected() + d); if (p.dur) to = Math.min(to, Math.max(0, p.dur - 1));
+  if (p.begun && p.api && !p.ad && !p.live) seek(to);   /* свой плеер перематываем сразу, не дожидаясь сверки */
+  p.force = true; act({ time: to }) };
 $('back').onclick = jump(-10); $('fwd').onclick = jump(10);
 let taps = 0, tapT; document.querySelector('header b').onclick = () => { clearTimeout(tapT); tapT = setTimeout(() => taps = 0, 1500); if (++taps < 5) return; taps = 0;
   const x = navigator.userAgent + '\n' + LOG.join('\n'); (navigator.clipboard ? navigator.clipboard.writeText(x) : Promise.reject()).then(() => sys(t('logCopied'))).catch(() => prompt('log', x)) };
