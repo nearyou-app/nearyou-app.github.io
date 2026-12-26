@@ -623,9 +623,11 @@ const SRC = {
     const on = (n, f) => y.addEventListener(Twitch.Player[n], f);
     on('READY', () => { E.emit('inited', st()); if (!live) timer = setInterval(() => { const s = st(); if (s.time !== last) { last = s.time; E.emit('timeupdate', s) } }, 250) });
     on('PLAYING', () => { E.emit(begun ? 'resumed' : 'started', st()); begun = true });
-    on('PAUSE', () => E.emit('paused', st())); on('ENDED', () => E.emit('ended', st()));
+    /* при подгрузке плеер сообщает о паузе, хотя сам продолжает: перепроверяем */
+    let pt; const paused = () => { try { return y.isPaused() } catch { return true } };
+    on('PAUSE', () => { clearTimeout(pt); pt = setTimeout(() => { if (paused()) E.emit('paused', st()); else dbg('tw stall') }, 350) }); on('ENDED', () => E.emit('ended', st()));
     const call = (k, ...a) => { try { y[k](...a) } catch (e) { dbg('tw err', k, e.message) } };
-    return { live, on: E.on, play: () => call('play'), pause: () => call('pause'), seek: s => { if (!live) call('seek', s) }, destroy: () => { clearInterval(timer); el.remove() } };
+    return { live, on: E.on, play: () => call('play'), pause: () => call('pause'), seek: s => { if (!live) call('seek', s) }, destroy: () => { clearInterval(timer); clearTimeout(pt); el.remove() } };
   },
   async file(box, v) {
     const E = emitter(), el = document.createElement('video'); let begun = false;
@@ -704,6 +706,7 @@ function seek(s) { P.seekAt = now(); P.time = s; P.at = now(); dbg('> seek', s);
 /* Подгоняет плеер под общую шкалу */
 function reconcile() {
   const p = P; if (!p || p.dead || !p.api) return; p.tick();
+  if (peers.size) p.aloneAt = 0; else p.aloneAt = p.aloneAt || now();
   if (p.ad) return;
   const pos = p.time + (p.playing ? (now() - p.at) / 1000 : 0), off = p.live ? 0 : Math.abs(pos - expected()), force = p.force; p.force = false;
   if (tl.playing) {
@@ -712,7 +715,9 @@ function reconcile() {
       if (!force && now() - p.cmd < 3000 || now() < p.hold) return;
       p.cmd = now(); if (p.begun && off > 1.5) seek(expected());
       dbg('> play'); p.api.play(); if (++p.tries > 1 && p.ready) note(t('tap'));
-    } else { if (p.ready) note(''); if (off > 2.5 && now() - p.seekAt > 8000 || off > 2.5 && p.fresh !== tl.rev) { p.fresh = tl.rev; seek(expected()) } if (force) p.api.play() }
+    } else { if (p.ready) note('');
+      if (p.begun && !p.live && p.fresh === tl.rev && off > 2.5 && pos < expected() && p.aloneAt && now() - p.aloneAt > 10000) { dbg('rebase', off); return act({ time: pos }) }
+      if (off > 2.5 && now() - p.seekAt > 8000 || off > 2.5 && p.fresh !== tl.rev) { p.fresh = tl.rev; seek(expected()) } if (force) p.api.play() }
   } else {
     if (p.begun && !p.live && p.dur > 60 && tl.time >= p.dur - 1 && tl.why !== 'ad') return finish(p);
     if (p.playing || force) { p.pauseAt = now(); p.playing = false; if (p.begun || !force) { dbg('> pause'); p.api.pause() } }
